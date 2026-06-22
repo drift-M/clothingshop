@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>服装店记账本</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== 登录页面 ===== -->
+  <section id="page-login" class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">👗</div>
+      <h1 class="auth-title">服装店记账本</h1>
+      <p class="auth-subtitle">轻松管理您的店铺账目</p>
+      <form id="login-form" autocomplete="off">
+        <div class="form-group">
+          <label for="login-username">用户名</label>
+          <input type="text" id="login-username" placeholder="请输入用户名" required>
+        </div>
+        <div class="form-group">
+          <label for="login-password">密码</label>
+          <input type="password" id="login-password" placeholder="请输入密码" required>
+        </div>
+        <div id="login-error" class="form-error"></div>
+        <button type="submit" class="btn btn-primary btn-block">登 录</button>
+      </form>
+      <p class="auth-switch">没有账号？<a href="#/register">立即注册</a></p>
+    </div>
+  </section>
+
+  <!-- ===== 注册页面 ===== -->
+  <section id="page-register" class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">👗</div>
+      <h1 class="auth-title">注册新账号</h1>
+      <p class="auth-subtitle">创建您的店铺管理账号</p>
+      <form id="register-form" autocomplete="off">
+        <div class="form-group">
+          <label for="reg-username">用户名</label>
+          <input type="text" id="reg-username" placeholder="至少3个字符" required minlength="3">
+        </div>
+        <div class="form-group">
+          <label for="reg-password">密码</label>
+          <input type="password" id="reg-password" placeholder="至少6个字符" required minlength="6">
+        </div>
+        <div class="form-group">
+          <label for="reg-password2">确认密码</label>
+          <input type="password" id="reg-password2" placeholder="请再次输入密码" required>
+        </div>
+        <div id="register-error" class="form-error"></div>
+        <button type="submit" class="btn btn-primary btn-block">注 册</button>
+      </form>
+      <p class="auth-switch">已有账号？<a href="#/login">返回登录</a></p>
+    </div>
+  </section>
+
+  <!-- ===== 应用主体 ===== -->
+  <div id="app-shell" style="display:none">
+    <!-- 侧边栏导航 -->
+    <nav id="sidebar">
+      <div class="nav-brand">👗 服装店管理</div>
+      <ul class="nav-list">
+        <li><a href="#/dashboard" data-route="dashboard" class="nav-link">📊 仪表盘</a></li>
+        <li><a href="#/inventory" data-route="inventory" class="nav-link">📦 库存管理</a></li>
+        <li><a href="#/sales" data-route="sales" class="nav-link">💰 每日记账</a></li>
+        <li><a href="#/accounting" data-route="accounting" class="nav-link">📈 财务报表</a></li>
+        <li><a href="#/modify" data-route="modify" class="nav-link">✏️ 库存调整</a></li>
+      </ul>
+      <div class="nav-footer">
+        <span id="nav-username" class="nav-user"></span>
+        <button id="btn-logout" class="btn btn-outline btn-sm">退出登录</button>
+      </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main id="main-content">
+
+      <!-- 仪表盘 -->
+      <section id="page-dashboard" class="page-section">
+        <div class="page-header">
+          <h2>仪表盘</h2>
+          <span id="dashboard-date" class="page-date"></span>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-card kpi-orange">
+            <div class="kpi-label">今日销售额</div>
+            <div class="kpi-value" id="kpi-today-revenue">¥0.00</div>
+          </div>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-label">今日净利润</div>
+            <div class="kpi-value" id="kpi-today-net">¥0.00</div>
+          </div>
+          <div class="kpi-card kpi-navy">
+            <div class="kpi-label">当前总库存</div>
+            <div class="kpi-value" id="kpi-total-stock">0 件</div>
+          </div>
+        </div>
+        <div class="action-row">
+          <a href="#/sales" class="btn btn-primary">💰 立即记账</a>
+          <a href="#/item-form" class="btn btn-outline">➕ 添加款式</a>
+        </div>
+        <div class="card">
+          <div class="card-header">近7日销售趋势</div>
+          <div class="chart-container chart-sm">
+            <canvas id="chart-dashboard-trend"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">今日销售明细</div>
+          <div id="dashboard-sales-list" class="sales-list">
+            <div class="empty-state">今日暂无销售记录</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 库存管理 -->
+      <section id="page-inventory" class="page-section">
+        <div class="page-header">
+          <h2>库存管理</h2>
+          <a href="#/item-form" class="btn btn-primary btn-sm">➕ 添加</a>
+        </div>
+        <div class="search-bar">
+          <input type="text" id="inventory-search" placeholder="搜索编号或名称..." class="search-input">
+          <button id="inventory-search-clear" class="search-clear" title="清除">&times;</button>
+        </div>
+        <div id="inventory-summary" class="inventory-summary"></div>
+        <div id="inventory-grid" class="inventory-grid">
+          <div class="empty-state">暂无服装款式，点击上方添加</div>
+        </div>
+      </section>
+
+      <!-- 添加/编辑款式 -->
+      <section id="page-item-form" class="page-section">
+        <div class="page-header">
+          <h2 id="item-form-title">添加款式</h2>
+          <a href="#/inventory" class="btn btn-outline btn-sm">← 返回</a>
+        </div>
+        <form id="item-form" class="item-form">
+          <div class="form-row-center">
+            <div class="image-upload" id="image-upload-area">
+              <input type="file" id="item-image-input" accept="image/*" hidden>
+              <div id="image-preview-wrap" class="image-preview-wrap" style="display:none">
+                <img id="image-preview" class="image-preview" alt="预览">
+                <div class="image-reselect">点击重新选择</div>
+              </div>
+              <div id="image-placeholder" class="image-placeholder">
+                <span class="placeholder-icon">📷</span>
+                <span>点击上传图片</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="item-code">编号</label>
+            <input type="text" id="item-code" placeholder="如 A001" required>
+          </div>
+          <div class="form-group">
+            <label for="item-name">名称</label>
+            <input type="text" id="item-name" placeholder="如 碎花连衣裙" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="item-cost">进货价 (¥)</label>
+              <input type="number" id="item-cost" placeholder="0.00" min="0" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label for="item-sale">售价 (¥)</label>
+              <input type="number" id="item-sale" placeholder="0.00" min="0" step="0.01" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>尺码库存</label>
+            <div class="size-grid">
+              <div class="size-item">
+                <span class="size-label">S</span>
+                <input type="number" id="size-S" class="size-input" min="0" value="0">
+              </div>
+              <div class="size-item">
+                <span class="size-label">M</span>
+                <input type="number" id="size-M" class="size-input" min="0" value="0">
+              </div>
+              <div class="size-item">
+                <span class="size-label">L</span>
+                <input type="number" id="size-L" class="size-input" min="0" value="0">
+              </div>
+              <div class="size-item">
+                <span class="size-label">XL</span>
+                <input type="number" id="size-XL" class="size-input" min="0" value="0">
+              </div>
+              <div class="size-item">
+                <span class="size-label">XXL</span>
+                <input type="number" id="size-XXL" class="size-input" min="0" value="0">
+              </div>
+            </div>
+          </div>
+          <div id="item-form-error" class="form-error"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="item-form-submit">添加款式</button>
+            <button type="button" class="btn btn-danger" id="item-form-delete" style="display:none">删除此款式</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 每日记账 -->
+      <section id="page-sales" class="page-section">
+        <div class="page-header">
+          <h2>每日记账</h2>
+        </div>
+        <div class="date-nav">
+          <button id="sales-prev-day" class="btn btn-icon">◀</button>
+          <input type="date" id="sales-date" class="date-input">
+          <button id="sales-next-day" class="btn btn-icon">▶</button>
+        </div>
+        <div class="kpi-row kpi-row-3">
+          <div class="kpi-card kpi-orange kpi-sm">
+            <div class="kpi-label">当日收入</div>
+            <div class="kpi-value" id="sales-day-revenue">¥0.00</div>
+          </div>
+          <div class="kpi-card kpi-green kpi-sm">
+            <div class="kpi-label">卖出件数</div>
+            <div class="kpi-value" id="sales-day-count">0</div>
+          </div>
+          <div class="kpi-card kpi-navy kpi-sm">
+            <div class="kpi-label">当日净利润</div>
+            <div class="kpi-value" id="sales-day-net">¥0.00</div>
+          </div>
+        </div>
+        <button id="btn-add-sale" class="btn btn-primary btn-block">➕ 记录一笔销售</button>
+        <div class="card" style="margin-top:16px">
+          <div class="card-header">销售记录</div>
+          <div id="sales-list" class="sales-list">
+            <div class="empty-state">当日暂无销售记录</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 财务报表 -->
+      <section id="page-accounting" class="page-section">
+        <div class="page-header">
+          <h2>财务报表</h2>
+        </div>
+        <div class="date-nav">
+          <button id="acc-prev-month" class="btn btn-icon">◀</button>
+          <span id="acc-month-label" class="month-label"></span>
+          <button id="acc-next-month" class="btn btn-icon">▶</button>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-card kpi-orange">
+            <div class="kpi-label">本月总收入</div>
+            <div class="kpi-value" id="acc-month-revenue">¥0.00</div>
+          </div>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-label">本月净利润</div>
+            <div class="kpi-value" id="acc-month-net">¥0.00</div>
+          </div>
+          <div class="kpi-card kpi-navy">
+            <div class="kpi-label">本月销量</div>
+            <div class="kpi-value" id="acc-month-count">0 件</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">每日销售额与净利润</div>
+          <div class="chart-container">
+            <canvas id="chart-daily-revenue"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">累计收入与成本</div>
+          <div class="chart-container">
+            <canvas id="chart-cumulative"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">尺码销售分布</div>
+          <div class="chart-container chart-sm">
+            <canvas id="chart-size-distribution"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">热销排行</div>
+          <div id="hot-items-table" class="data-table-wrap">
+            <div class="empty-state">本月暂无销售数据</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">每日明细</div>
+          <div id="daily-detail-table" class="data-table-wrap">
+            <div class="empty-state">本月暂无销售数据</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 库存调整 -->
+      <section id="page-modify" class="page-section">
+        <div class="page-header">
+          <h2>库存调整</h2>
+        </div>
+        <div class="form-group">
+          <label for="modify-item-select">选择款式</label>
+          <select id="modify-item-select" class="select-input">
+            <option value="">-- 请选择 --</option>
+          </select>
+        </div>
+        <div id="modify-panel" style="display:none">
+          <div class="card">
+            <div class="card-header" id="modify-item-title"></div>
+            <div id="modify-size-grid" class="modify-size-grid"></div>
+          </div>
+          <div class="form-group" style="margin-top:16px">
+            <label for="modify-reason">调整原因（可选）</label>
+            <input type="text" id="modify-reason" placeholder="如：新到货、盘点调整、损坏...">
+          </div>
+          <button id="btn-save-modify" class="btn btn-primary btn-block">保存修改</button>
+        </div>
+        <div class="card" style="margin-top:24px">
+          <div class="card-header">调整记录</div>
+          <div id="adjustment-log" class="adjustment-log">
+            <div class="empty-state">暂无调整记录</div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===== 销售记录模态框 ===== -->
+  <div id="sale-modal" class="modal-overlay" style="display:none">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>记录销售</h3>
+        <button class="modal-close" id="sale-modal-close">&times;</button>
+      </div>
+      <form id="sale-form">
+        <div class="form-group">
+          <label for="sale-item">选择商品</label>
+          <select id="sale-item" class="select-input" required>
+            <option value="">-- 请选择 --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="sale-size">选择尺码</label>
+          <select id="sale-size" class="select-input" required>
+            <option value="">-- 请选择 --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="sale-quantity">数量</label>
+          <input type="number" id="sale-quantity" min="1" value="1" required>
+        </div>
+        <div id="sale-preview" class="sale-preview" style="display:none">
+          <div class="preview-row"><span>售价：</span><span id="preview-price">¥0.00</span></div>
+          <div class="preview-row"><span>数量：</span><span id="preview-qty">0</span></div>
+          <div class="preview-row"><span>总金额：</span><span id="preview-total">¥0.00</span></div>
+          <div class="preview-row"><span>成本：</span><span id="preview-cost">¥0.00</span></div>
+          <div class="preview-row preview-net"><span>净利润：</span><span id="preview-net">¥0.00</span></div>
+        </div>
+        <div id="sale-form-error" class="form-error"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">确认记录</button>
+          <button type="button" class="btn btn-outline" id="sale-modal-cancel">取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== 确认删除模态框 ===== -->
+  <div id="confirm-modal" class="modal-overlay" style="display:none">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="confirm-title">确认操作</h3>
+      </div>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="form-actions">
+        <button class="btn btn-danger" id="confirm-yes">确认</button>
+        <button class="btn btn-outline" id="confirm-no">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 脚本加载 -->
+  <script src="js/utils.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/item-form.js"></script>
+  <script src="js/sales.js"></script>
+  <script src="js/accounting.js"></script>
+  <script src="js/modify.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
